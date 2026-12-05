@@ -1,16 +1,10 @@
 import { NextResponse } from "next/server";
-import { getYoutubeChannel } from "@/lib/youtube";
+import { getYoutubeStatus } from "@/lib/youtube-channels";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  try {
-    const channel = await getYoutubeChannel();
-    return NextResponse.json({ connected: true, channel });
-  } catch (error) {
-    return NextResponse.json({
-      connected: false,
-      error: error instanceof Error ? error.message : "YouTube bağlantısı doğrulanamadı.",
-    });
-  }
+  const status = await getYoutubeStatus();
+  return NextResponse.json(status, { headers: { "Cache-Control": "no-store" } });
 }

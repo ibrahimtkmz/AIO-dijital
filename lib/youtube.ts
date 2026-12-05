@@ -27,7 +27,10 @@ export function createYoutubeAuthUrl(state: string) {
     redirect_uri: getYoutubeCallbackUrl(),
     response_type: "code",
     access_type: "offline",
-    prompt: "consent",
+    // Account picker plus consent. A Google account can own several YouTube
+    // brand channels; consent alone reused whichever account was already signed in.
+    prompt: "select_account consent",
+    hl: "tr",
     scope: YOUTUBE_SCOPES,
     state,
   });
@@ -67,8 +70,7 @@ export async function exchangeYoutubeCode(code: string) {
   return tokenRequest(body);
 }
 
-async function refreshAccessToken() {
-  const refreshToken = requiredEnv("YOUTUBE_REFRESH_TOKEN");
+async function refreshAccessToken(refreshToken: string) {
   const body = new URLSearchParams({
     client_id: requiredEnv("YOUTUBE_CLIENT_ID"),
     client_secret: requiredEnv("YOUTUBE_CLIENT_SECRET"),
@@ -79,12 +81,19 @@ async function refreshAccessToken() {
 }
 
 export async function getYoutubeAccessToken() {
-  const token = await refreshAccessToken();
+  const token = await refreshAccessToken(requiredEnv("YOUTUBE_REFRESH_TOKEN"));
   return token.access_token;
 }
 
-export async function getYoutubeChannel() {
-  const accessToken = await getYoutubeAccessToken();
+export async function accessTokenFromRefreshToken(refreshToken: string) {
+  const token = await refreshAccessToken(refreshToken);
+  return {
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token || refreshToken,
+  };
+}
+
+export async function fetchYoutubeChannel(accessToken: string) {
   const response = await fetch(
     `${YOUTUBE_API_URL}/channels?part=snippet&mine=true`,
     { headers: { Authorization: `Bearer ${accessToken}` }, cache: "no-store" },
@@ -93,12 +102,24 @@ export async function getYoutubeChannel() {
   if (!response.ok) {
     throw new Error(`YouTube channels.list ${response.status}: ${data.error?.message || "kanal alınamadı"}`);
   }
-  const channel = data.items?.[0];
-  if (!channel) throw new Error("OAuth hesabına bağlı YouTube kanalı bulunamadı.");
+  const items = Array.isArray(data.items) ? data.items : [];
+  const channel = items[0];
+  if (!channel?.id) throw new Error("OAuth hesabına bağlı YouTube kanalı bulunamadı.");
+  const thumbnail = channel.snippet?.thumbnails?.medium?.url || channel.snippet?.thumbnails?.default?.url;
   return {
-    id: channel.id as string,
-    title: channel.snippet?.title as string,
-    thumbnailUrl: channel.snippet?.thumbnails?.default?.url as string | undefined,
+    id: String(channel.id),
+    title: String(channel.snippet?.title || "YouTube kanalı"),
+    thumbnailUrl: typeof thumbnail === "string" ? thumbnail : undefined,
+    count: items.length,
+  };
+}
+
+export async function getYoutubeChannel() {
+  const channel = await fetchYoutubeChannel(await getYoutubeAccessToken());
+  return {
+    id: channel.id,
+    title: channel.title,
+    thumbnailUrl: channel.thumbnailUrl,
   };
 }
 
@@ -110,10 +131,11 @@ export type YoutubeUploadInput = {
   tags?: string[];
   categoryId?: string;
   privacyStatus?: "private" | "unlisted" | "public";
+  accessToken?: string;
 };
 
 export async function uploadYoutubeVideo(input: YoutubeUploadInput) {
-  const accessToken = await getYoutubeAccessToken();
+  const accessToken = input.accessToken || await getYoutubeAccessToken();
   let videoBuffer: ArrayBuffer;
   let contentType = "video/mp4";
 

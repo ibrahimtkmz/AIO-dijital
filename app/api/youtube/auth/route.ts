@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
+import { NextResponse } from "next/server";
 import { createYoutubeAuthUrl } from "@/lib/youtube";
+import { oauthResultPage } from "@/lib/youtube-oauth-page";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const state = randomBytes(24).toString("hex");
     const url = createYoutubeAuthUrl(state);
@@ -18,9 +19,7 @@ export async function GET(request: Request) {
     });
     return response;
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "YouTube OAuth başlatılamadı." },
-      { status: 500 },
-    );
+    const message = error instanceof Error ? error.message : "YouTube OAuth başlatılamadı.";
+    return oauthResultPage("YouTube bağlantısı başlatılamadı", message, 500);
   }
 }
