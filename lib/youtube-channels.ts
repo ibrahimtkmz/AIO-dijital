@@ -130,13 +130,20 @@ export async function saveConnectedChannel(input: {
   title: string;
   thumbnailUrl?: string;
   refreshToken: string;
+  accountEmail?: string;
+  accountSub?: string;
 }) {
-  await mutateStore((store) => saveChannelRecord(
-    store,
-    input,
-    Boolean(process.env.YOUTUBE_REFRESH_TOKEN),
-    new Date().toISOString(),
-  ));
+  let created = false;
+  await mutateStore((store) => {
+    created = !store.channels.some((channel) => channel.id === input.id);
+    return saveChannelRecord(
+      store,
+      input,
+      Boolean(process.env.YOUTUBE_REFRESH_TOKEN),
+      new Date().toISOString(),
+    );
+  });
+  return { created };
 }
 
 export async function setDefaultChannel(channelId: string) {

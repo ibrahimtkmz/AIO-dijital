@@ -14,7 +14,7 @@ export async function GET() {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 600,
+      maxAge: 1800,
       path: "/",
     });
     return response;

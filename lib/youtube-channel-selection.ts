@@ -37,6 +37,8 @@ export type StoredChannel = {
   thumbnailUrl?: string;
   refreshToken: string;
   connectedAt: string;
+  accountEmail?: string;
+  accountSub?: string;
 };
 
 export type ChannelStoreData = {
@@ -73,6 +75,12 @@ export function parseChannelStore(value: unknown): ChannelStoreData {
       thumbnailUrl: typeof channel.thumbnailUrl === "string" ? safeThumbnail(channel.thumbnailUrl) : undefined,
       refreshToken: channel.refreshToken,
       connectedAt: typeof channel.connectedAt === "string" ? channel.connectedAt : new Date(0).toISOString(),
+      accountEmail: typeof channel.accountEmail === "string" && channel.accountEmail.includes("@")
+        ? channel.accountEmail.slice(0, 320)
+        : undefined,
+      accountSub: typeof channel.accountSub === "string" && channel.accountSub.length <= 255
+        ? channel.accountSub
+        : undefined,
     });
   }
 
@@ -87,14 +95,21 @@ export function parseChannelStore(value: unknown): ChannelStoreData {
 
 export function saveChannelRecord(
   store: ChannelStoreData,
-  input: { id: string; title: string; thumbnailUrl?: string; refreshToken: string },
+  input: {
+    id: string;
+    title: string;
+    thumbnailUrl?: string;
+    refreshToken: string;
+    accountEmail?: string;
+    accountSub?: string;
+  },
   environmentConfigured: boolean,
   now: string,
 ): ChannelStoreData {
   if (!isYoutubeChannelId(input.id)) throw new YoutubeChannelError("YouTube kanal kimliği geçersiz.");
   if (!input.refreshToken.trim()) throw new YoutubeChannelError("Google refresh token döndürmedi.");
-  const exists = store.channels.some((channel) => channel.id === input.id);
-  if (!exists && store.channels.length >= MAX_YOUTUBE_CHANNELS) {
+  const previous = store.channels.find((channel) => channel.id === input.id);
+  if (!previous && store.channels.length >= MAX_YOUTUBE_CHANNELS) {
     throw new YoutubeChannelError("En fazla 25 YouTube kanalı bağlanabilir.");
   }
   const next: StoredChannel = {
@@ -103,8 +118,10 @@ export function saveChannelRecord(
     thumbnailUrl: safeThumbnail(input.thumbnailUrl),
     refreshToken: input.refreshToken,
     connectedAt: now,
+    accountEmail: input.accountEmail || previous?.accountEmail,
+    accountSub: input.accountSub || previous?.accountSub,
   };
-  const channels = exists
+  const channels = previous
     ? store.channels.map((channel) => channel.id === next.id
       ? { ...next, connectedAt: channel.connectedAt }
       : channel)
@@ -199,6 +216,7 @@ export type PublicYoutubeChannel = {
   isUploadTarget: boolean;
   disconnectable: boolean;
   environmentToken: boolean;
+  accountEmail?: string;
 };
 
 export type YoutubeChannelStatus = {
@@ -246,6 +264,7 @@ export function buildPublicStatus(input: {
       isUploadTarget: explicit ? channel.id === explicit.id : false,
       disconnectable: true,
       environmentToken: channel.id === environmentId,
+      accountEmail: channel.accountEmail,
     }));
 
   if (input.environmentChannel && !channels.some((channel) => channel.id === input.environmentChannel?.id)) {
