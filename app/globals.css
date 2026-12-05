@@ -111,22 +111,134 @@ label {
   font-size: 0.92rem;
 }
 
-input {
+input,
+textarea,
+select {
   background: #0a1123;
   border: 1px solid #304067;
   border-radius: 10px;
   color: #f2f6ff;
   padding: 10px;
+  font: inherit;
 }
 
-button {
+.form input,
+.form textarea,
+.form select {
+  width: 100%;
+}
+
+.form textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+button,
+a.button {
+  display: inline-block;
   border: none;
   border-radius: 10px;
   padding: 11px 14px;
+  font: inherit;
   font-weight: 700;
   color: #06101f;
   background: linear-gradient(90deg, #84a1ff, #7df1d5);
   cursor: pointer;
+  text-decoration: none;
+}
+
+button.secondary {
+  background: transparent;
+  color: #d5e2ff;
+  border: 1px solid #3c4e78;
+}
+
+button.danger {
+  background: transparent;
+  color: #ffb4b4;
+  border: 1px solid #7a3140;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actions,
+.channelActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.channelList {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.channelList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #0d162c;
+  border: 1px solid #223150;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.channelMeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.channelMeta img,
+.channelAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #15213d;
+  flex: none;
+}
+
+.channelAvatar {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.channelId {
+  color: #8ea0c8;
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+.badge {
+  display: inline-block;
+  margin: 0 6px 4px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16324a;
+  color: #9ae6d4;
+  font-size: 0.75rem;
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #10233a;
+  border: 1px solid #2a4a6a;
+}
+
+.notice.error {
+  background: #2a1218;
+  border-color: #6e3140;
 }
 
 .requestList {
@@ -155,5 +267,10 @@ button {
   .grid.two,
   .metrics {
     grid-template-columns: 1fr;
+  }
+
+  .channelList li {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
