@@ -10,11 +10,15 @@ describe("YouTube OAuth URL", () => {
     assert.equal(url.origin + url.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
     assert.equal(url.searchParams.get("prompt"), "select_account consent");
     assert.equal(url.searchParams.get("access_type"), "offline");
+    assert.equal(url.searchParams.get("include_granted_scopes"), "false");
+    assert.equal(url.searchParams.get("login_hint"), null);
     assert.equal(url.searchParams.get("response_type"), "code");
     assert.equal(url.searchParams.get("hl"), "tr");
     assert.equal(url.searchParams.get("redirect_uri"), "https://aio-dijital.vercel.app/api/youtube/callback");
     const scope = url.searchParams.get("scope") || "";
     assert.match(scope, /youtube\.upload/);
     assert.match(scope, /youtube\.readonly/);
+    assert.match(scope, /(^|\s)openid(\s|$)/);
+    assert.match(scope, /(^|\s)email(\s|$)/);
   });
 });

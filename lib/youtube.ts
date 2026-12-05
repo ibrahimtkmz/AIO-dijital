@@ -1,4 +1,4 @@
-const YOUTUBE_SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
+const YOUTUBE_SCOPES = "openid email https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly";
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const YOUTUBE_UPLOAD_URL = "https://www.googleapis.com/upload/youtube/v3/videos";
@@ -27,9 +27,11 @@ export function createYoutubeAuthUrl(state: string) {
     redirect_uri: getYoutubeCallbackUrl(),
     response_type: "code",
     access_type: "offline",
-    // Account picker plus consent. A Google account can own several YouTube
-    // brand channels; consent alone reused whichever account was already signed in.
+    // Account picker plus consent. Do not send login_hint: that pins the previous
+    // Google account and hides "use another account". include_granted_scopes is
+    // false so a second Gmail is not treated as incremental consent on the first.
     prompt: "select_account consent",
+    include_granted_scopes: "false",
     hl: "tr",
     scope: YOUTUBE_SCOPES,
     state,
@@ -43,6 +45,7 @@ type TokenResponse = {
   refresh_token?: string;
   scope?: string;
   token_type: string;
+  id_token?: string;
 };
 
 async function tokenRequest(body: URLSearchParams): Promise<TokenResponse> {

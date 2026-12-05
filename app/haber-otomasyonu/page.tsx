@@ -12,6 +12,7 @@ type Channel = {
   isUploadTarget: boolean;
   disconnectable: boolean;
   environmentToken: boolean;
+  accountEmail?: string;
 };
 
 type Status = {
@@ -49,10 +50,13 @@ export default function Page() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("bagli") === "1") {
-      setMsg(params.get("coklu") === "1"
-        ? "Kanal kaydedildi. Google birden fazla kanal döndürdü. Yanlış kanal bağlandıysa bağlantıyı kesip hesap seçiciden marka hesabını seçerek yeniden bağlayın."
-        : "YouTube kanalı kaydedildi.");
+    const bagli = params.get("bagli");
+    if (bagli === "1" || bagli === "guncellendi") {
+      setMsg(bagli === "guncellendi"
+        ? "Bu YouTube kanalı zaten bağlıydı; jetonu güncellendi. Yeni bir Gmail eklenmediyse hesap seçicide o e-postayı ve kanalın marka hesabını seçin."
+        : params.get("coklu") === "1"
+          ? "Kanal kaydedildi. Google birden fazla kanal döndürdü. Yanlış kanal bağlandıysa bağlantıyı kesip hesap seçiciden marka hesabını seçerek yeniden bağlayın."
+          : "YouTube kanalı kaydedildi.");
       window.history.replaceState({}, "", "/haber-otomasyonu");
     }
     refresh().catch(() => setMsg((current) => current || "Kanal listesi alınamadı."));
@@ -121,7 +125,9 @@ export default function Page() {
         <h2>YouTube Kanalları</h2>
         <p>
           Birden fazla kanal bağlayabilirsiniz. Bağlarken Google hesap seçici açılır.
-          Aynı hesapta birden fazla YouTube kanalı (marka hesabı) varsa listeden doğru kanalı seçin.
+          Aynı Gmail'deki marka kanalları bu listeden seçilir. Farklı bir Gmail için seçicide
+          &quot;Başka bir hesap kullan&quot; deyin. O adres Google Cloud'da test kullanıcısı değilse
+          Google bağlantıyı <code>access_denied</code> ile keser; uygulama kanalı kaydetmez.
         </p>
         {target?.source === "stored" && (
           <p>Kanal seçilmeden yapılan yüklemeler, varsayılan kanal olan <strong>{target.title}</strong> kanalına gider.</p>
@@ -159,6 +165,7 @@ export default function Page() {
                       {channel.source === "stored" && !channel.environmentToken && <span className="badge">Kayıtlı</span>}
                     </div>
                     <div className="channelId">{channel.id}</div>
+                    {channel.accountEmail && <div className="channelId">Google: {channel.accountEmail}</div>}
                     {channel.connectedAt && <small>Bağlandı: {formatWhen(channel.connectedAt)}</small>}
                   </div>
                 </div>
@@ -232,7 +239,7 @@ export default function Page() {
         <p><code>POST /api/youtube/upload</code> adresine multipart/form-data ile <code>video</code>, <code>title</code> ve <code>description</code> gönderilebilir. <code>channelId</code> eklenmezse varsayılan kanal, o da yoksa <code>YOUTUBE_REFRESH_TOKEN</code> kanalı kullanılır.</p>
         <p><code>POST /api/manus/youtube</code> isteği kanal seçmez; her zaman <code>YOUTUBE_REFRESH_TOKEN</code> kullanır. API erişimi <code>MANUS_WEBHOOK_SECRET</code> ile korunur.</p>
       </section>
-      {msg && <p id="durum-mesaji" className={msg.startsWith("YouTube'a yüklendi") || msg.startsWith("YouTube kanalı") || msg.startsWith("Kanal kaydedildi") ? "notice" : "notice error"} role="status">{msg}</p>}
+      {msg && <p id="durum-mesaji" className={/^(YouTube'a yüklendi|YouTube kanalı|Kanal kaydedildi|Bu YouTube)/.test(msg) ? "notice" : "notice error"} role="status">{msg}</p>}
     </main>
   );
 }

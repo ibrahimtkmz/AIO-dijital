@@ -43,6 +43,23 @@ describe("saveChannelRecord", () => {
     assert.equal(saved.defaultChannelId, STORED);
   });
 
+  it("adds a second channel instead of replacing the first Google account", () => {
+    const first = saveChannelRecord(emptyChannelStore(), {
+      id: STORED,
+      title: "İlk",
+      refreshToken: SECRET,
+      accountEmail: "first@example.com",
+    }, true, "2026-01-01T00:00:00.000Z");
+    const second = saveChannelRecord(first, {
+      id: OTHER,
+      title: "İkinci",
+      refreshToken: OTHER_SECRET,
+      accountEmail: "second@example.com",
+    }, true, "2026-02-01T00:00:00.000Z");
+    assert.deepEqual(second.channels.map((channel) => channel.accountEmail), ["first@example.com", "second@example.com"]);
+    assert.equal(second.channels[0].refreshToken, SECRET);
+  });
+
   it("updates a reconnected channel without moving the default", () => {
     const initial = saveChannelRecord(emptyChannelStore(), {
       id: STORED,
